@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DONE — ai-pr-review-agent</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --ink:#e6edf3; --mut:#8b949e;
+          --ok:#2ea043; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:920px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:32px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  .sub { color:var(--mut); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .locked { border-left:3px solid var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:600; }
+  code { background:#1f2630; padding:1px 6px; border-radius:5px; font-size:13px; }
+  .gate { display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+  .box { width:16px; height:16px; border:1.5px solid var(--mut); border-radius:4px; flex:0 0 auto; margin-top:2px; }
+  .done .box { background:var(--ok); border-color:var(--ok); }
+  .done .label { color:var(--mut); text-decoration:line-through; }
+  .pill { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+  .pill.ok{color:var(--ok);border-color:var(--ok);} .pill.wip{color:var(--warn);border-color:var(--warn);}
+  .note { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>DONE — ai-pr-review-agent</h1>
+  <p class="sub">The single source of truth for <b>what "done" means</b> and <b>the implementation plan</b>.
+     This file is LOCKED — the driver model may not edit it without explicit user request.
+     Updated: 2026-07-26</p>
+
+  <h2>1 · The Locked Spec (what we are building)</h2>
+  <div class="card locked">
+    <p><b>Cognitive job:</b> Reclaim scarce senior-reviewer attention by automating the mechanical part of PR review — selectively surfacing high-value, grounded findings (security, quality, tests, docs) and deferring uncertain or CRITICAL cases to humans — while proving every action on an auditable, cost-attributed events spine.</p>
+    <p><b>Inputs:</b> GitHub <code>pull_request</code> webhook + repo diff + retrieved codebase context &nbsp;→&nbsp; <b>Outputs:</b> Structured review (list of Findings with agent_type, severity, file/line, confidence, rationale) posted to the PR or routed to HITL</p>
+    <p><b>Autonomy level:</b> Human handles exceptions (confidence-weighted) &nbsp;|&nbsp; <b>Human-in-the-loop points:</b> low confidence → approval queue; any CRITICAL → escalate; developer dispute → feedback loop</p>
+    <p><b>Failure tolerance:</b> Slower-but-correct; never confident wrong auto-post; degrade on partial specialist failure &nbsp;|&nbsp; <b>Trust boundary:</b> Untrusted GitHub payloads (HMAC); untrusted PR code in prompts (injection guard); secrets never in logs; immutable audit</p>
+    <p class="note">Filled during Genesis G0 from architecture study + <code>decisions/decisions-manifest.md</code>. ADRs 001–004 locked.</p>
+  </div>
+
+  <h2>2 · Definition of Done (binary gates — checked by the VERIFIER, not the maker)</h2>
+  <div class="card">
+    <div class="gate"><span class="box"></span><span class="label">Cognitive job written; autonomy explicit; failure modes listed <span class="note">(phase 0)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Architecture style = modular monolith; service graph + ADRs exist; no dependency cycles <span class="note">(phase 1)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">UX: dashboard + HITL + trace + cost; streaming/SSE strategy defined <span class="note">(phase 2)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Service modules defined; review state machine explicit; every outbound call has timeout <span class="note">(phase 3)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">LangGraph parallel fan-out; checkpointing; span-of-control ≤ 4 specialists <span class="note">(phase 4)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Model routing + versioned prompts; all LLM outputs schema-validated <span class="note">(phase 5)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Hybrid RAG (pgvector HNSW + FTS); citations/rationale; freshness strategy <span class="note">(phase 6)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Tool registry + capability scope; sandbox for any code execution tools <span class="note">(phase 7)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Four agent contracts + aggregator merge/dedup/route <span class="note">(phase 8)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Golden dataset + LLM-as-judge + regression gate in CI <span class="note">(phase 9)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Every span → <code>agent_events</code> with latency, tokens, cost <span class="note">(phase 10)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Threat model written; prompt-injection / HMAC / RBAC / masking <span class="note">(phase 11)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Circuit breaker + timeout + retry + ingress idempotency verified <span class="note">(phase 12)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Supabase provisioned; containers/queue strategy chosen <span class="note">(phase 13)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Ingestion idempotent; schema backward-compatible <span class="note">(phase 14)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Audit trail queryable; explainability per finding <span class="note">(phase 15)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Cost per agent via aggregates; BudgetGuard hard-blocks <span class="note">(phase 16)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Trace viewer + prompt playground usable <span class="note">(phase 17)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">No prompt/model change deploys without eval gate <span class="note">(phase 18)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">HITL approval / escalation / dispute / feedback wired <span class="note">(phase 19)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Drift signal from cost matviews; feedback evidence threshold <span class="note">(phase 20)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label">Dependency direction inward, zero cycles <span class="note">(modular-architecture)</span></span></div>
+    <div class="gate"><span class="box"></span><span class="label"><code>ruff check</code> / typecheck clean AND pytest green in CI</span></div>
+    <div class="gate"><span class="box"></span><span class="label">One <code>verify</code> pass by a <b>separate</b> agent/model (L4)</span></div>
+    <div class="gate"><span class="box"></span><span class="label">No <code>context-graph.json</code> invariant violated by the change</span></div>
+  </div>
+
+  <h2>3 · Implementation Plan (the work, sliced into milestones)</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>#</th><th>Milestone</th><th>Phase</th><th>Demo command (proves it works)</th><th>Loops</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>Modular skeleton + Finding contract</td><td>0–1</td><td><code>cd backend &amp;&amp; python -c "from models.findings import Finding; from core.workflow_engine import WorkflowEngine; print('ok')"</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M2</td><td>Webhook HMAC + idempotency + enqueue</td><td>3</td><td><code>cd backend &amp;&amp; pytest tests/webhook -q</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M3</td><td>LangGraph fan-out + aggregator stubs</td><td>4, 8</td><td><code>cd backend &amp;&amp; pytest tests/orchestrator/test_fanout_checkpoint.py -q</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M4</td><td>Supabase schema + agent_events spine</td><td>10, 13–14</td><td><code>cd backend &amp;&amp; pytest tests/observability/test_events_spine.py -q</code></td><td>L1, L3, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M5</td><td>Hybrid retrieval pgvector HNSW + FTS</td><td>6</td><td><code>cd backend &amp;&amp; pytest tests/memory/test_hybrid_retrieval.py -q</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M6</td><td>Live specialists + BudgetGuard + GitHub dry-run</td><td>5, 8, 16</td><td><code>cd backend &amp;&amp; pytest tests/agents/test_review_pipeline_dryrun.py -q</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M7</td><td>HITL gate + dispute + feedback</td><td>19</td><td><code>cd backend &amp;&amp; pytest tests/hitl -q</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M8</td><td>Next.js dashboard (reviews/HITL/trace/cost)</td><td>2, 17</td><td><code>cd frontend &amp;&amp; npm run build &amp;&amp; npm test -- --run</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+        <tr><td>M9</td><td>Reliability + golden eval CI gate</td><td>9, 12, 18</td><td><code>cd backend &amp;&amp; pytest tests/reliability -q &amp;&amp; python -m evaluation.regression_gate --fixture evaluation/golden</code></td><td>L1, L4</td><td><span class="pill">todo</span></td></tr>
+      </tbody>
+    </table>
+    <p class="note">Total token budget ≈ 9 × 50000. Details in <code>PLAN.md</code>.</p>
+  </div>
+
+  <h2>4 · Skill Loading Per Milestone</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Milestone</th><th>Always-on canon</th><th>Milestone-specific skills</th></tr></thead>
+      <tbody>
+        <tr><td>M1</td><td>agentic-swe-master, coding-orchestrator, modular-architecture</td><td>tdd</td></tr>
+        <tr><td>M2</td><td>(canon)</td><td>tdd, production-readiness</td></tr>
+        <tr><td>M3</td><td>(canon)</td><td>tdd, llmops-ai-agents, distributed-systems</td></tr>
+        <tr><td>M4</td><td>(canon)</td><td>data-systems-engineering, production-readiness</td></tr>
+        <tr><td>M5</td><td>(canon)</td><td>tdd, llmops-ai-agents, data-systems-engineering</td></tr>
+        <tr><td>M6</td><td>(canon)</td><td>tdd, llmops-ai-agents, security-engineering</td></tr>
+        <tr><td>M7</td><td>(canon)</td><td>tdd, production-readiness</td></tr>
+        <tr><td>M8</td><td>(canon)</td><td><b>design-system (MANDATORY)</b>, tdd, qa</td></tr>
+        <tr><td>M9</td><td>(canon)</td><td>tdd, production-readiness, llmops-ai-agents</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

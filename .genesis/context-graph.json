@@ -1,0 +1,61 @@
+{
+  "$comment": "Architecture seed from G0 — empty repo; graphizer found 0 imports. Nodes are planned modules.",
+  "project": "ai-pr-review-agent",
+  "generated": "2026-07-26",
+  "nodes": [
+    "webhook_receiver",
+    "job_queue",
+    "orchestrator",
+    "agents",
+    "memory",
+    "database",
+    "observability",
+    "hitl",
+    "economics",
+    "integrations",
+    "reliability",
+    "api",
+    "frontend",
+    "core"
+  ],
+  "edges": [
+    ["core", "orchestrator"],
+    ["core", "agents"],
+    ["webhook_receiver", "job_queue"],
+    ["job_queue", "orchestrator"],
+    ["orchestrator", "agents"],
+    ["agents", "memory"],
+    ["agents", "observability"],
+    ["agents", "economics"],
+    ["orchestrator", "hitl"],
+    ["hitl", "integrations"],
+    ["memory", "database"],
+    ["observability", "database"],
+    ["economics", "database"],
+    ["api", "hitl"],
+    ["api", "economics"],
+    ["frontend", "api"],
+    ["reliability", "integrations"],
+    ["reliability", "agents"]
+  ],
+  "invariants": {
+    "dependency_direction": "Dependencies point inward only; core imports nothing from outer modules (ADR-002).",
+    "webhook_ack": "Ingress never runs LLM/review work inline — verify HMAC, check idempotency, enqueue, return 200.",
+    "grounding": "No specialist LLM call without retrieval context (or explicit empty-context escalate).",
+    "finding_contract": "Every Finding has agent_type, severity, file/line, confidence, rationale before aggregator accepts it.",
+    "events_spine": "Every span, llm.call, tool.call, and decision writes one agent_events row.",
+    "hitl_gate": "Auto-post only if overall confidence >= threshold AND zero CRITICAL findings; else human queue.",
+    "budget_guard": "BudgetGuard hard-blocks before LLM call when daily spend exceeds cap.",
+    "outbound_timeouts": "Every outbound call (GitHub, OpenAI, Supabase, Redis) has timeout + retry/circuit-breaker policy.",
+    "idempotency": "X-GitHub-Delivery UUID is the idempotency key; duplicate deliveries never post duplicate reviews."
+  },
+  "freeze_boundary": [
+    "$comment: set per milestone in PLAN.md; default empty until M1 starts",
+    "backend/core/**",
+    "backend/models/**",
+    ".genesis/decisions/**",
+    "README.md",
+    "pyproject.toml",
+    "package.json"
+  ]
+}

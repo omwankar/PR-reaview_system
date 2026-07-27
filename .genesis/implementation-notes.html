@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Implementation Notes — ai-pr-review-agent (rolling state)</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --ink:#e6edf3; --mut:#8b949e;
+          --ok:#2ea043; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 24px 80px;}
+  h1{font-size:24px;margin:0 0 4px;}
+  h2{font-size:17px;margin:28px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px;}
+  .sub{color:var(--mut);margin:0 0 20px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0;}
+  .live{border-left:3px solid var(--ok);}
+  code{background:#1f2630;padding:1px 6px;border-radius:5px;font-size:13px;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{color:var(--mut);font-weight:600;}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);}
+  .pill.live{color:var(--ok);border-color:var(--ok);} .pill.wip{color:var(--warn);border-color:var(--warn);} .pill.gone{color:var(--bad);border-color:var(--bad);}
+  .note{color:var(--mut);font-size:13px;}
+  ul{margin:6px 0;padding-left:20px;} li{margin:3px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Implementation Notes — ai-pr-review-agent</h1>
+  <p class="sub"><b>Rolling source of truth for what is LIVE right now.</b> The wiki can lag; this file
+     cannot. Read this on every session start to avoid rebuilding what exists. This is your
+     <i>git-like restart point</i>: if context is lost, this file rehydrates you.
+     Last updated: <code>2026-07-26</code> · by loop: <code>genesis</code></p>
+
+  <div class="card live">
+    <b>Now in flight:</b> nothing — M1–M9 code landed; awaiting live credentials + L4 VERIFY<br>
+    <b>Active loop:</b> NONE · <b>Current milestone:</b> post-M9 harden · <b>Phase:</b> 13+<br>
+    <b>Blocked on:</b> Supabase/OpenAI/GitHub credentials for live path; L4 VERIFY (separate model)
+  </div>
+
+  <h2>What is actually built &amp; live</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Capability</th><th>Where (file/route/symbol)</th><th>Status</th><th>Verified by</th></tr></thead>
+      <tbody>
+        <tr><td>Genesis spine + ADRs 001–004</td><td><code>.genesis/**</code></td><td><span class="pill live">live</span></td><td>checklist in genesis.md</td></tr>
+        <tr><td>Finding + WorkflowEngine</td><td><code>backend/models</code>, <code>backend/core</code></td><td><span class="pill live">live</span></td><td>M1 import demo</td></tr>
+        <tr><td>Webhook HMAC + enqueue</td><td><code>backend/webhook_receiver</code>, <code>job_queue</code></td><td><span class="pill live">live</span></td><td>pytest tests/webhook</td></tr>
+        <tr><td>LangGraph fan-out</td><td><code>backend/orchestrator</code></td><td><span class="pill live">live</span></td><td>pytest tests/orchestrator</td></tr>
+        <tr><td>Events spine (sqlite/Supabase)</td><td><code>backend/database</code>, migrations</td><td><span class="pill live">live</span></td><td>pytest tests/observability</td></tr>
+        <tr><td>Hybrid retrieval</td><td><code>backend/memory</code></td><td><span class="pill live">live</span></td><td>pytest tests/memory</td></tr>
+        <tr><td>BudgetGuard + GitHub dry-run</td><td><code>economics</code>, <code>integrations</code></td><td><span class="pill live">live</span></td><td>pytest tests/agents</td></tr>
+        <tr><td>HITL gate</td><td><code>backend/hitl</code>, <code>api/hitl_router</code></td><td><span class="pill live">live</span></td><td>pytest tests/hitl</td></tr>
+        <tr><td>Ops dashboard</td><td><code>frontend/</code></td><td><span class="pill live">live</span></td><td>npm run build + vitest</td></tr>
+        <tr><td>Reliability + golden gate</td><td><code>reliability</code>, <code>evaluation</code></td><td><span class="pill live">live</span></td><td>pytest + regression_gate</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Decisions that constrain new work</h2>
+  <div class="card">
+    <ul>
+      <li><code>0001</code> — LangGraph now; Temporal behind workflow_engine → <code>decisions/0001-langgraph-vs-temporal.md</code></li>
+      <li><code>0002</code> — Modular monolith, inward-only deps → <code>decisions/0002-modular-monolith.md</code></li>
+      <li><code>0003</code> — Supabase single durable spine → <code>decisions/0003-supabase-data-spine.md</code></li>
+      <li><code>0004</code> — BudgetGuard hard-blocks on daily spend → <code>decisions/0004-budget-guard.md</code></li>
+    </ul>
+  </div>
+
+  <h2>Deviations from plan (append-only)</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Date</th><th>Milestone</th><th>Planned approach</th><th>Actual approach</th><th>Reason</th><th>Invariant impact</th></tr></thead>
+      <tbody>
+        <tr><td>2026-07-26</td><td>spine</td><td>Tiger Cloud + DiskANN/hypertables</td><td>Supabase + pgvector HNSW + matviews</td><td>User request</td><td>None — same three-lane spine, different Postgres host</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Known gaps &amp; the ordered Next list</h2>
+  <div class="card">
+    <ol>
+      <li>M1 — modular skeleton + Finding contract + workflow_engine ABC</li>
+      <li>M2 — webhook HMAC + idempotency + ARQ enqueue</li>
+    </ol>
+  </div>
+
+  <h2>Session log (append-only, newest first)</h2>
+  <div class="card">
+    <p><code>2026-07-26</code> — Implemented M1–M9 application code. Backend pytest 15 passed; regression_gate PASS; frontend build + 4 vitest passed. Live OpenAI/GitHub/Supabase still stubbed/dry-run.</p>
+    <p><code>2026-07-26</code> — Durable spine switched Tiger Cloud → Supabase (ADR-003 rewrite). Wiki/PLAN/DONE updated.</p>
+    <p><code>2026-07-26</code> — Genesis G0–G6 complete from architecture study. Project at Desktop/ai-pr-review-agent. No app code yet. Next: M1 BUILD.</p>
+  </div>
+
+</div>
+</body>
+</html>

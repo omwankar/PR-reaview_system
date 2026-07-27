@@ -1,0 +1,65 @@
+[
+  {
+    "review_id": "golden-1",
+    "repo": "acme/demo",
+    "pr_number": 1,
+    "expected_decision": "auto_post",
+    "expected_confidence": 0.9,
+    "findings": [
+      {
+        "agent_type": "security",
+        "severity": "MEDIUM",
+        "category": "auth",
+        "summary": "Missing auth check",
+        "file_path": "api.py",
+        "line_start": 10,
+        "line_end": 12,
+        "suggestion": "Add auth middleware",
+        "confidence": 0.9,
+        "rationale": "Endpoint accepts unauthenticated writes"
+      }
+    ]
+  },
+  {
+    "review_id": "golden-2",
+    "repo": "acme/demo",
+    "pr_number": 2,
+    "expected_decision": "escalate",
+    "expected_confidence": 0.95,
+    "findings": [
+      {
+        "agent_type": "security",
+        "severity": "CRITICAL",
+        "category": "injection",
+        "summary": "SQL injection",
+        "file_path": "db.py",
+        "line_start": 4,
+        "line_end": 4,
+        "suggestion": "Use parameterized queries",
+        "confidence": 0.95,
+        "rationale": "User input concatenated into SQL"
+      }
+    ]
+  },
+  {
+    "review_id": "golden-3",
+    "repo": "acme/demo",
+    "pr_number": 3,
+    "expected_decision": "approval_queue",
+    "expected_confidence": 0.5,
+    "findings": [
+      {
+        "agent_type": "quality",
+        "severity": "LOW",
+        "category": "style",
+        "summary": "Possibly unused import",
+        "file_path": "util.py",
+        "line_start": 1,
+        "line_end": 1,
+        "suggestion": "Remove if unused",
+        "confidence": 0.5,
+        "rationale": "Static analysis is uncertain"
+      }
+    ]
+  }
+]
