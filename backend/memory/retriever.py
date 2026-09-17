@@ -67,9 +67,10 @@ class HybridRetriever:
         end_line: int,
         content: str,
         embedding: list[float] | None = None,
+        chunk_id: str | None = None,
     ) -> Chunk:
         chunk = Chunk(
-            id=str(uuid4()),
+            id=chunk_id or str(uuid4()),
             repo=repo,
             path=path,
             start_line=start_line,
@@ -98,10 +99,16 @@ class HybridRetriever:
         scored.sort(key=lambda x: x[1], reverse=True)
         return [cid for cid, _ in scored[:top_k]]
 
-    def retrieve(self, query: str, *, top_k: int = 5) -> RetrievalResult:
+    def retrieve(
+        self,
+        query: str,
+        *,
+        top_k: int = 5,
+        query_embedding: list[float] | None = None,
+    ) -> RetrievalResult:
         if not self.chunks:
             return RetrievalResult(chunks=[], empty=True, escalate=True)
-        qvec = fake_embed(query)
+        qvec = query_embedding if query_embedding is not None else fake_embed(query)
         vector_ids = self._vector_rank(qvec, top_k=top_k * 2)
         fts_ids = self._fts_rank(query, top_k=top_k * 2)
         fused = rrf_fuse(vector_ids, fts_ids)[:top_k]

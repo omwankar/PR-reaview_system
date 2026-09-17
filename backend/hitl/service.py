@@ -85,3 +85,9 @@ _hitl = HitlService()
 
 def get_hitl() -> HitlService:
     return _hitl
+
+
+def reset_hitl() -> HitlService:
+    global _hitl
+    _hitl = HitlService()
+    return _hitl

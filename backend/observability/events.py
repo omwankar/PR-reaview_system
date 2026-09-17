@@ -59,5 +59,34 @@ class EventEmitter:
             key=lambda e: e.ts,
         )
 
+    async def history(self, review_id: str) -> list[dict[str, Any]]:
+        if self._sink is not None:
+            rows = await self._sink.events_for_review(review_id)
+            if rows:
+                return [
+                    {
+                        "id": r.id,
+                        "review_id": r.review_id,
+                        "event_type": r.event_type,
+                        "agent_type": r.agent_type,
+                        "payload": r.payload,
+                        "cost_usd": r.cost_usd,
+                        "ts": r.ts.isoformat() if r.ts else "",
+                    }
+                    for r in rows
+                ]
+        return [
+            {
+                "id": e.id,
+                "review_id": e.review_id,
+                "event_type": e.event_type,
+                "agent_type": e.agent_type,
+                "payload": e.payload,
+                "cost_usd": e.cost_usd,
+                "ts": e.ts.isoformat(),
+            }
+            for e in self.by_review(review_id)
+        ]
+
     def clear(self) -> None:
         self._store.clear()

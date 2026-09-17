@@ -39,6 +39,7 @@ export type Economics = {
   daily_cap_usd: number;
   hitl_pending: number;
   reviews: number;
+  llm_mode?: string;
 };
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000/api";

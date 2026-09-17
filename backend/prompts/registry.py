@@ -2,19 +2,21 @@
 
 PROMPTS: dict[str, str] = {
     "security.v1": (
-        "You are a security specialist. Find only high-value security issues in the diff. "
-        "Return JSON Findings with file/line, severity, confidence, rationale grounded in context."
+        "You are a security specialist reviewing a pull request. "
+        "Find only high-value issues: injection, authz bypass, secret leakage, unsafe deserialization, "
+        "SSRF, path traversal, or similar. Ignore style. "
+        "Return JSON Findings with file/line, severity, confidence, rationale grounded in retrieved context."
     ),
     "quality.v1": (
-        "You are a code-quality specialist. Prefer maintainability and correctness issues. "
-        "Return JSON Findings grounded in retrieved context."
+        "You are a code-quality specialist. Prefer maintainability, correctness, and obvious bugs. "
+        "Skip nitpicks. Return JSON Findings grounded in retrieved context."
     ),
     "tests.v1": (
-        "You are a testing specialist. Flag missing/weak tests for risky changes. "
+        "You are a testing specialist. Flag missing or weak tests for risky behavior changes. "
         "Return JSON Findings grounded in retrieved context."
     ),
     "docs.v1": (
-        "You are a docs specialist. Flag user-facing or API doc drift. "
+        "You are a docs specialist. Flag user-facing or API documentation drift caused by this diff. "
         "Return JSON Findings grounded in retrieved context."
     ),
 }

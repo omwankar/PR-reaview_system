@@ -69,11 +69,26 @@ _engine = None
 _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
+def _engine_kwargs(db_url: str) -> dict[str, Any]:
+    kwargs: dict[str, Any] = {"future": True}
+    if "asyncpg" in db_url:
+        kwargs["pool_pre_ping"] = True
+        kwargs["connect_args"] = {"statement_cache_size": 0}
+    return kwargs
+
+
+def reset_engine() -> None:
+    global _engine, _session_factory
+    _engine = None
+    _session_factory = None
+
+
 def get_engine(url: str | None = None):
     global _engine, _session_factory
-    db_url = url or get_settings().supabase_database_url
+    settings = get_settings()
+    db_url = url or settings.async_database_url()
     if _engine is None or url is not None:
-        _engine = create_async_engine(db_url, future=True)
+        _engine = create_async_engine(db_url, **_engine_kwargs(db_url))
         _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
     return _engine
 

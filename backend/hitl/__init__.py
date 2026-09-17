@@ -1,3 +1,3 @@
-from hitl.service import HitlService, MIN_EVIDENCE_CHARS, get_hitl
+from hitl.service import HitlService, get_hitl, reset_hitl
 
-__all__ = ["HitlService", "MIN_EVIDENCE_CHARS", "get_hitl"]
+__all__ = ["HitlService", "get_hitl", "reset_hitl"]

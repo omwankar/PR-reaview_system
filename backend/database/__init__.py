@@ -7,8 +7,10 @@ from database.models import (
     emit_agent_event,
     get_session_factory,
     init_db,
+    reset_engine,
     try_enable_pgvector,
 )
+from database.persist import persist_enabled, ping, upsert_review
 
 __all__ = [
     "AgentEventRow",
@@ -19,5 +21,9 @@ __all__ = [
     "emit_agent_event",
     "get_session_factory",
     "init_db",
+    "persist_enabled",
+    "ping",
+    "reset_engine",
     "try_enable_pgvector",
+    "upsert_review",
 ]
