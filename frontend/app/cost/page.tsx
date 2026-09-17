@@ -20,6 +20,11 @@ export default async function CostPage() {
         <p>
           HITL pending: <span className="mono">{eco.hitl_pending}</span>
         </p>
+        {eco.llm_mode ? (
+          <p>
+            LLM mode: <span className="mono">{eco.llm_mode}</span>
+          </p>
+        ) : null}
       </div>
     </section>
   );

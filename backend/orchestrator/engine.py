@@ -53,22 +53,6 @@ async def _fanout(state: GraphState) -> list[Send]:
     ]
 
 
-async def _specialist(state: GraphState) -> dict[str, Any]:
-    agent_type = state["agent_type"]
-    if state.get("crash_after") == f"specialist:{agent_type}":
-        raise RuntimeError(f"injected crash after specialist:{agent_type}")
-    agent = _AGENTS[agent_type]()
-    findings = await agent.review(
-        review_id=state["review_id"],
-        diff=state.get("diff", "diff --git a/example.py b/example.py\n+print(1)"),
-        context=state.get("context") or ["stub context"],
-    )
-    return {
-        "findings": [f.model_dump(mode="json") for f in findings],
-        "phases": [f"specialist:{agent_type}"],
-    }
-
-
 async def _aggregate(state: GraphState) -> dict[str, Any]:
     by_agent: dict[str, list[Finding]] = {k: [] for k in _AGENTS}
     for raw in state.get("findings", []):
@@ -83,9 +67,34 @@ async def _aggregate(state: GraphState) -> dict[str, Any]:
     return {"review": review.model_dump(mode="json"), "phases": ["aggregated"]}
 
 
-def build_graph(checkpointer: MemorySaver | None = None):
+def build_graph(
+    checkpointer: MemorySaver | None = None,
+    *,
+    llm_callable=None,  # type: ignore[no-untyped-def]
+    budget=None,  # type: ignore[no-untyped-def]
+    events=None,  # type: ignore[no-untyped-def]
+):
+    async def specialist_node(state: GraphState) -> dict[str, Any]:
+        agent_type = state["agent_type"]
+        if state.get("crash_after") == f"specialist:{agent_type}":
+            raise RuntimeError(f"injected crash after specialist:{agent_type}")
+        agent = _AGENTS[agent_type](
+            llm_callable=llm_callable,
+            budget=budget,
+            events=events,
+        )
+        findings = await agent.review(
+            review_id=state["review_id"],
+            diff=state.get("diff", "diff --git a/example.py b/example.py\n+print(1)"),
+            context=state.get("context") or ["stub context"],
+        )
+        return {
+            "findings": [f.model_dump(mode="json") for f in findings],
+            "phases": [f"specialist:{agent_type}"],
+        }
+
     g = StateGraph(GraphState)
-    g.add_node("specialist", _specialist)
+    g.add_node("specialist", specialist_node)
     g.add_node("aggregate", _aggregate)
     g.add_conditional_edges(START, _fanout, ["specialist"])
     g.add_edge("specialist", "aggregate")
@@ -94,9 +103,21 @@ def build_graph(checkpointer: MemorySaver | None = None):
 
 
 class LangGraphWorkflowEngine(WorkflowEngine):
-    def __init__(self, checkpointer: MemorySaver | None = None) -> None:
+    def __init__(
+        self,
+        checkpointer: MemorySaver | None = None,
+        *,
+        llm_callable=None,  # type: ignore[no-untyped-def]
+        budget=None,  # type: ignore[no-untyped-def]
+        events=None,  # type: ignore[no-untyped-def]
+    ) -> None:
         self._checkpointer = checkpointer or MemorySaver()
-        self._graph = build_graph(self._checkpointer)
+        self._graph = build_graph(
+            self._checkpointer,
+            llm_callable=llm_callable,
+            budget=budget,
+            events=events,
+        )
         self._meta: dict[str, dict[str, Any]] = {}
 
     async def run(self, review_id: str, payload: dict[str, Any]) -> WorkflowState:

@@ -18,6 +18,11 @@ class InMemoryQueue:
 
     jobs: list[JobRecord] = field(default_factory=list)
 
+    def pop_next(self) -> JobRecord | None:
+        if not self.jobs:
+            return None
+        return self.jobs.pop(0)
+
     async def enqueue(self, name: str, **payload: Any) -> JobRecord:
         job = JobRecord(job_id=str(uuid4()), name=name, payload=payload)
         self.jobs.append(job)

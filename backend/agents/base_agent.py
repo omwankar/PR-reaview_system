@@ -71,6 +71,7 @@ class BaseSpecialist:
                 diff=diff,
                 context=context,
                 prompt_version=self.prompt_version,
+                review_id=review_id,
             )
             return [Finding.model_validate(item) for item in raw]
         return self._stub_findings(diff=diff)

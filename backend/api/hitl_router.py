@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from database.persist import save_hitl_feedback, update_review_status
 from hitl.service import get_hitl
 
 router = APIRouter(tags=["hitl"])
@@ -34,6 +35,7 @@ async def approve(review_id: str) -> dict:
         item = get_hitl().approve(review_id)
     except KeyError as exc:
         raise HTTPException(404, "not found") from exc
+    await update_review_status(review_id, item.status)
     return {"review_id": review_id, "status": item.status}
 
 
@@ -43,6 +45,7 @@ async def reject(review_id: str) -> dict:
         item = get_hitl().reject(review_id)
     except KeyError as exc:
         raise HTTPException(404, "not found") from exc
+    await update_review_status(review_id, item.status)
     return {"review_id": review_id, "status": item.status}
 
 
@@ -54,4 +57,8 @@ async def dispute(review_id: str, body: DisputeBody) -> dict:
         raise HTTPException(404, "not found") from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    await save_hitl_feedback(
+        feedback_id=fb.id, review_id=review_id, action=fb.action, evidence=fb.evidence
+    )
+    await update_review_status(review_id, "disputed")
     return {"id": fb.id, "review_id": review_id, "action": fb.action, "evidence": fb.evidence}

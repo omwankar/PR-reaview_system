@@ -105,8 +105,9 @@ GitHub PR webhook
 | Orchestration | LangGraph (behind `WorkflowEngine` seam) |
 | Agents | Four specialists + shared `BaseSpecialist` |
 | Queue | Redis + ARQ (designed); in-memory stub locally |
-| Data | Supabase Postgres (pgvector + FTS + events) |
-| LLM / embeddings | OpenAI (when wired) |
+| Data | Supabase Postgres (pgvector + FTS + events); SQLite locally |
+| LLM | Groq (`openai/gpt-oss-20b` when `GROQ_API_KEY` is set) |
+| Embeddings | Google Gemini (`gemini-embedding-2` when `GOOGLE_API_KEY` is set) |
 | Frontend | Next.js |
 | Deploy intent | Railway (or similar) |
 
@@ -280,20 +281,60 @@ npm install
 npm run dev
 ```
 
+## Demo
+
+Safe live demo: real Groq + Gemini + Supabase, **no GitHub comments posted**.
+
+1. Copy `.env.example` to `.env` and set `GROQ_API_KEY`, `GOOGLE_API_KEY`, and `SUPABASE_DATABASE_URL` (session pooler URL on IPv4).
+2. Set `LLM_MODE=live`, `ENABLE_BACKGROUND_WORKER=1`, `GITHUB_DRY_RUN=1`.
+3. Smoke one review:
+
+```bash
+# PowerShell: $env:PYTHONPATH="backend"
+set PYTHONPATH=backend
+python scripts/smoke_review.py
+```
+
+You should see `llm_mode: live` and a decision (`auto_post` / `approval_queue` / `escalate`). GitHub posting stays dry-run.
+
+4. API + readiness:
+
+```bash
+cd backend
+uvicorn api.app:app --reload --app-dir .
+# GET http://localhost:8000/ready
+```
+
+`/ready` should report Groq, Google embeddings, and `supabase.ok: true`.
+
+5. Optional manual review: `POST http://localhost:8000/api/reviews/run` with a `diff` body (and `X-Internal-Token` if you set one).
+6. Ops UI: `cd frontend && npm install && npm run dev` → http://localhost:3000/reviews
+
+Do not commit `.env`. Rotate any keys that were shared outside the repo.
+
 ### Environment
 
 See `.env.example`. Important variables:
 
 | Variable | Purpose |
 |----------|---------|
-| `SUPABASE_DATABASE_URL` | Postgres connection |
-| `OPENAI_API_KEY` | Live LLM / embeddings (optional for stub mode) |
+| `SUPABASE_DATABASE_URL` | Postgres connection (asyncpg + SSL). Use the session pooler on IPv4 networks. |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Browser/publishable key (optional; server uses Postgres) |
+| `GROQ_API_KEY` | Live specialist LLM (Groq) |
+| `GOOGLE_API_KEY` | Live Gemini embeddings for hybrid RAG |
+| `LLM_MODE` | `stub` / `auto` / `live` |
+| `ENABLE_BACKGROUND_WORKER` | Drain the review queue in-process (`1` for local production-like runs) |
+| `OPENAI_API_KEY` | Unused fallback; Groq is the live LLM |
 | `GITHUB_WEBHOOK_SECRET` | Webhook HMAC |
+| `GITHUB_TOKEN` | Optional; fetch private PR diffs |
 | `GITHUB_APP_ID` / `GITHUB_PRIVATE_KEY_PATH` | Live GitHub posting |
 | `GITHUB_DRY_RUN` | `1` = record posts locally (default) |
 | `REDIS_URL` | Queue when using real ARQ |
 | `DAILY_BUDGET_USD` | BudgetGuard cap |
 | `CONFIDENCE_THRESHOLD` | Auto-post vs HITL |
+| `CORS_ORIGINS` | Comma-separated dashboard origins |
+| `INTERNAL_API_TOKEN` | Optional header for `POST /api/reviews/run` in production |
 
 Never commit `.env` or `.pem` keys.
 
@@ -308,11 +349,12 @@ Never commit `.env` or `.pem` keys.
 | LangGraph fan-out + aggregator + HITL rules | Implemented |
 | Dashboard shell | Implemented |
 | Tests + golden regression gate | Implemented / green locally |
-| Specialist “intelligence” | Stub by default; LLM path designed via prompts |
-| Redis ARQ worker in production mode | Scaffolded; local uses in-memory queue |
-| Live OpenAI + live GitHub comments | Requires your keys + wiring |
+| Live Groq specialists + Google embeddings | Wired when keys are present (`LLM_MODE=live`) |
+| Supabase Postgres spine | Connected via session pooler; reviews/events/chunks persist |
+| Redis ARQ worker in production mode | Scaffolded; local uses in-memory queue + optional in-process worker |
+| Live GitHub comments | Dry-run by default; set `GITHUB_DRY_RUN=0` plus app credentials to post |
 
-Good learning / portfolio project for **agentic workflows, HITL, and production-minded backend design**. Not yet a turnkey production bot until live LLM + GitHub + Supabase + Redis are fully connected and evaluated.
+Good learning / portfolio project for **agentic workflows, HITL, and production-minded backend design**. Live Groq + Gemini embeddings and Supabase persistence are wired. GitHub comment posting stays dry-run until you add app credentials.
 
 ---
 
